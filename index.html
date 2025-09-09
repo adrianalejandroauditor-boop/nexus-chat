@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NexusChat - Prototipo Funcional</title>
+    
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    
+    <!-- Custom Styles -->
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+        }
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: #1e293b; }
+        ::-webkit-scrollbar-thumb { background: #475569; border-radius: 3px; }
+        ::-webkit-scrollbar-thumb:hover { background: #64748b; }
+        .spinner {
+            border: 4px solid rgba(255, 255, 255, 0.3);
+            border-radius: 50%;
+            border-top: 4px solid #6366f1;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body class="bg-slate-900 text-slate-300">
+
+    <div id="app-container" class="flex h-screen overflow-hidden">
+
+        <!-- Left Column: Chat List -->
+        <aside class="w-full md:w-1/4 xl:w-1/5 bg-slate-800/50 border-r border-slate-700/60 flex flex-col">
+            <!-- Header -->
+            <header class="p-4 border-b border-slate-700/60 flex justify-between items-center flex-shrink-0">
+                <h1 class="text-xl font-bold text-white">NexusChat</h1>
+            </header>
+            
+            <!-- User Info & New Chat -->
+            <div id="user-info-panel" class="p-3 border-b border-slate-700/60 text-center">
+                 <p class="text-xs text-slate-400 mb-1">Tu ID de Usuario:</p>
+                 <div class="flex items-center justify-center bg-slate-900 p-2 rounded-lg">
+                    <input id="user-id-display" type="text" readonly class="text-xs text-center text-indigo-300 bg-transparent w-full" value="Conectando...">
+                    <button id="copy-id-btn" class="ml-2 p-1 text-slate-400 hover:text-white" title="Copiar ID"><svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" /></svg></button>
+                 </div>
+                 <button id="new-chat-btn" class="w-full mt-3 bg-indigo-600 hover:bg-indigo-500 text-white font-semibold py-2 px-4 rounded-lg transition-colors text-sm">Nuevo Chat</button>
+            </div>
+            
+            <!-- Chat List -->
+            <div id="chat-list" class="flex-grow overflow-y-auto">
+                 <div class="flex items-center justify-center h-full"><div class="spinner"></div></div>
+            </div>
+        </aside>
+
+        <!-- Center Column: Active Conversation -->
+        <main id="conversation-view" class="flex-1 flex-col bg-slate-900 hidden">
+            <!-- Chat Header -->
+            <header class="flex items-center p-3 border-b border-slate-700/60 flex-shrink-0">
+                <img id="chat-avatar" src="" alt="" class="w-10 h-10 rounded-full mr-4">
+                <div class="flex-grow">
+                    <h2 id="chat-name" class="font-bold text-white"></h2>
+                    <p id="chat-status" class="text-sm text-green-400">En línea</p>
+                </div>
+                <div class="flex items-center space-x-4">
+                     <button id="ai-summary-btn" title="Resumir con IA" class="p-2 rounded-full hover:bg-slate-700 transition-colors text-amber-400">✨ Resumir</button>
+                </div>
+            </header>
+
+            <!-- Messages Area -->
+            <div id="messages-container" class="flex-grow p-6 overflow-y-auto space-y-6"></div>
+
+            <!-- Message Input -->
+            <footer class="p-4 flex-shrink-0">
+                <form id="message-form" class="bg-slate-800 rounded-xl flex items-center p-2">
+                    <input id="message-input" type="text" placeholder="Escribe un mensaje..." class="flex-grow bg-transparent text-slate-200 placeholder-slate-500 focus:outline-none px-3" autocomplete="off">
+                    <button type="submit" class="p-3 rounded-lg bg-indigo-600 text-white hover:bg-indigo-500 transition-colors">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 10l7-7m0 0l7 7m-7-7v18" /></svg>
+                    </button>
+                </form>
+            </footer>
+        </main>
+        
+        <!-- Welcome Screen -->
+        <div id="welcome-screen" class="flex-1 flex flex-col items-center justify-center bg-slate-900 text-center p-8">
+            <h2 class="text-3xl font-bold text-white mb-2">Bienvenido a NexusChat</h2>
+            <p class="text-slate-400 max-w-md">Selecciona un chat para comenzar o inicia una nueva conversación usando el ID de un amigo.</p>
+        </div>
+    </div>
+    
+    <!-- Modals -->
+    <div id="notification-toast" class="hidden fixed bottom-5 right-5 bg-green-500 text-white py-2 px-4 rounded-lg shadow-lg"></div>
+
+    <!-- New Chat Modal -->
+    <div id="new-chat-modal" class="hidden fixed inset-0 bg-black/70 flex items-center justify-center p-4 z-50">
+        <div class="bg-slate-800 rounded-lg shadow-xl w-full max-w-md p-6">
+            <h3 class="text-xl font-bold text-white mb-4">Iniciar un nuevo chat</h3>
+            <p class="text-slate-400 mb-4">Pega el ID de usuario de tu amigo para comenzar una conversación.</p>
+            <form id="new-chat-form">
+                <input id="new-chat-input-id" type="text" placeholder="ID del usuario..." class="w-full bg-slate-700 text-slate-200 placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500 rounded-lg p-3 mb-4" required>
+                <div class="flex justify-end gap-4">
+                    <button type="button" id="cancel-new-chat-btn" class="px-4 py-2 rounded-lg bg-slate-600 hover:bg-slate-500 text-white font-semibold transition-colors">Cancelar</button>
+                    <button type="submit" class="px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white font-semibold transition-colors">Crear Chat</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- AI Summary Modal -->
+    <div id="ai-summary-modal" class="hidden fixed inset-0 bg-black/70 flex items-center justify-center p-4 z-50">
+        <div class="bg-slate-800 rounded-lg shadow-xl w-full max-w-2xl p-6">
+            <div class="flex justify-between items-center mb-4">
+                <h3 class="text-xl font-bold text-amber-400">✨ Resumen con IA</h3>
+                <button id="close-summary-btn" class="p-1 rounded-full hover:bg-slate-700">&times;</button>
+            </div>
+            
+            <div class="flex gap-4 items-center mb-4">
+                <div class="flex-1">
+                    <label for="summary-start-date" class="block text-sm font-medium text-slate-400">Desde</label>
+                    <input type="date" id="summary-start-date" class="mt-1 w-full bg-slate-700 rounded-md p-2 border-slate-600 text-slate-300">
+                </div>
+                <div class="flex-1">
+                    <label for="summary-end-date" class="block text-sm font-medium text-slate-400">Hasta</label>
+                    <input type="date" id="summary-end-date" class="mt-1 w-full bg-slate-700 rounded-md p-2 border-slate-600 text-slate-300">
+                </div>
+                <button id="generate-summary-btn" class="self-end px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white font-semibold transition-colors">Generar</button>
+            </div>
+            
+            <div id="summary-content" class="text-slate-300 space-y-4 bg-slate-900/50 p-4 rounded-lg min-h-[200px]">
+                <p id="summary-placeholder" class="text-slate-500">Selecciona un rango de fechas y haz clic en "Generar" para obtener un resumen.</p>
+            </div>
+        </div>
+    </div>
+
+
+    <!-- Firebase SDK -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+        import { getAuth, signInAnonymously, onAuthStateChanged, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+        import { getFirestore, doc, getDoc, setDoc, addDoc, onSnapshot, collection, query, where, serverTimestamp, orderBy, getDocs } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+        import { getFunctions, httpsCallable } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-functions.js";
+
+        const firebaseConfig = typeof __firebase_config !== 'undefined' 
+            ? JSON.parse(__firebase_config)
+            : { apiKey: "FALLBACK_API_KEY", authDomain: "FALLBACK_AUTH_DOMAIN", projectId: "FALLBACK_PROJECT_ID" };
+
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getFirestore(app);
+        const functions = getFunctions(app);
+
+        const userIdDisplay = document.getElementById('user-id-display');
+        const chatListEl = document.getElementById('chat-list');
+        const messagesContainerEl = document.getElementById('messages-container');
+        const messageForm = document.getElementById('message-form');
+        const messageInput = document.getElementById('message-input');
+        const welcomeScreen = document.getElementById('welcome-screen');
+        const conversationView = document.getElementById('conversation-view');
+        const newChatModal = document.getElementById('new-chat-modal');
+        const newChatForm = document.getElementById('new-chat-form');
+        const newChatInputId = document.getElementById('new-chat-input-id');
+        const cancelNewChatBtn = document.getElementById('cancel-new-chat-btn');
+        const aiSummaryModal = document.getElementById('ai-summary-modal');
+        const closeSummaryBtn = document.getElementById('close-summary-btn');
+        const aiSummaryBtn = document.getElementById('ai-summary-btn');
+        const generateSummaryBtn = document.getElementById('generate-summary-btn');
+        const summaryContent = document.getElementById('summary-content');
+        const summaryStartDate = document.getElementById('summary-start-date');
+        const summaryEndDate = document.getElementById('summary-end-date');
+        
+        let currentUser = null;
+        let currentChatId = null;
+        let currentMessages = [];
+        let unsubscribeMessages = null; 
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
+
+        onAuthStateChanged(auth, async (user) => {
+            if (user) {
+                currentUser = user;
+                userIdDisplay.value = currentUser.uid;
+                listenForChats();
+            } else {
+                try {
+                    if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                        await signInWithCustomToken(auth, __initial_auth_token);
+                    } else {
+                        await signInAnonymously(auth);
+                    }
+                } catch (error) {
+                    console.error("Authentication failed:", error);
+                }
+            }
+        });
+
+        function listenForChats() {
+            const chatsRef = collection(db, `artifacts/${appId}/public/data/chats`);
+            const q = query(chatsRef, where("participants", "array-contains", currentUser.uid));
+            
+            onSnapshot(q, (snapshot) => {
+                if (snapshot.empty) {
+                    chatListEl.innerHTML = '<p class="p-4 text-sm text-slate-400 text-center">No tienes chats. ¡Crea uno nuevo!</p>';
+                    return;
+                }
+                const chats = snapshot.docs.map(doc => ({ ...doc.data(), id: doc.id }));
+                chats.sort((a, b) => (b.timestamp?.toDate() || 0) - (a.timestamp?.toDate() || 0));
+                chatListEl.innerHTML = '';
+                chats.forEach(chat => renderChatItem(chat));
+            });
+        }
+        
+        async function createNewChat(otherUserId) {
+            if (!otherUserId || otherUserId === currentUser.uid) {
+                showToast("ID de usuario no válido.", true);
+                return;
+            }
+            const chatsRef = collection(db, `artifacts/${appId}/public/data/chats`);
+            const sortedParticipants = [currentUser.uid, otherUserId].sort();
+            const q = query(chatsRef, where("participants", "==", sortedParticipants));
+            const querySnapshot = await getDocs(q);
+
+            if (!querySnapshot.empty) {
+                const existingChat = querySnapshot.docs[0];
+                openChat(existingChat.id, otherUserId);
+                return;
+            }
+            
+            const newChatRef = await addDoc(chatsRef, {
+                participants: sortedParticipants,
+                lastMessage: "¡Chat iniciado!",
+                timestamp: serverTimestamp()
+            });
+            openChat(newChatRef.id, otherUserId);
+        }
+        
+        async function sendMessage() {
+            const text = messageInput.value.trim();
+            if (text === '' || !currentChatId) return;
+
+            const messagesRef = collection(db, `artifacts/${appId}/public/data/chats/${currentChatId}/messages`);
+            await addDoc(messagesRef, { text, senderId: currentUser.uid, timestamp: serverTimestamp() });
+            
+            const chatRef = doc(db, `artifacts/${appId}/public/data/chats`, currentChatId);
+            await setDoc(chatRef, { lastMessage: text, timestamp: serverTimestamp() }, { merge: true });
+
+            messageInput.value = '';
+        }
+
+        function listenForMessages(chatId) {
+            currentChatId = chatId;
+            if (unsubscribeMessages) unsubscribeMessages();
+
+            const messagesRef = collection(db, `artifacts/${appId}/public/data/chats/${chatId}/messages`);
+            const q = query(messagesRef, orderBy("timestamp", "asc"));
+
+            unsubscribeMessages = onSnapshot(q, (snapshot) => {
+                currentMessages = snapshot.docs.map(doc => ({ ...doc.data(), timestamp: doc.data().timestamp?.toDate() }));
+                renderAllMessages();
+            });
+        }
+        
+        function openChat(chatId, otherUserId) {
+            welcomeScreen.classList.add('hidden');
+            conversationView.classList.remove('hidden');
+            conversationView.classList.add('flex');
+
+            document.getElementById('chat-name').textContent = `Usuario ${otherUserId.substring(0, 6)}...`;
+            document.getElementById('chat-avatar').src = `https://i.pravatar.cc/40?u=${otherUserId}`;
+
+            listenForMessages(chatId);
+            document.querySelectorAll('#chat-list > div').forEach(el => el.classList.remove('bg-slate-700/70'));
+            const chatEl = document.querySelector(`[data-chat-id="${chatId}"]`);
+            if(chatEl) chatEl.classList.add('bg-slate-700/70');
+        }
+
+        function renderAllMessages() {
+            messagesContainerEl.innerHTML = '';
+            currentMessages.forEach(renderMessage);
+            messagesContainerEl.scrollTop = messagesContainerEl.scrollHeight;
+        }
+
+        function renderChatItem(chatData) {
+            const otherUserId = chatData.participants.find(id => id !== currentUser.uid);
+            const chatEl = document.createElement('div');
+            chatEl.className = `flex items-center p-3 hover:bg-slate-700/50 cursor-pointer transition-colors ${chatData.id === currentChatId ? 'bg-slate-700/70' : ''}`;
+            chatEl.dataset.chatId = chatData.id;
+            chatEl.dataset.otherUserId = otherUserId;
+
+            chatEl.innerHTML = `
+                <img src="https://i.pravatar.cc/48?u=${otherUserId}" alt="Avatar" class="w-12 h-12 rounded-full mr-4">
+                <div class="flex-grow overflow-hidden">
+                    <h3 class="font-semibold text-white truncate">Usuario ${otherUserId.substring(0, 6)}...</h3>
+                    <p class="text-sm text-slate-400 truncate">${chatData.lastMessage || ''}</p>
+                </div>`;
+            chatListEl.appendChild(chatEl);
+        }
+        
+        function renderMessage(msgData) {
+            const isMe = msgData.senderId === currentUser.uid;
+            const messageEl = document.createElement('div');
+            messageEl.className = `flex items-end gap-3 ${isMe ? 'justify-end' : 'justify-start'}`;
+
+            const bubbleClasses = `max-w-xs md:max-w-md p-3 rounded-2xl ${isMe ? 'bg-indigo-600 text-white rounded-br-lg' : 'bg-slate-700 text-slate-200 rounded-bl-lg'}`;
+            
+            messageEl.innerHTML = `
+                ${!isMe ? `<img src="https://i.pravatar.cc/40?u=${msgData.senderId}" alt="Avatar" class="w-8 h-8 rounded-full flex-shrink-0">` : ''}
+                <div class="${bubbleClasses}"><p>${msgData.text}</p></div>`;
+            messagesContainerEl.appendChild(messageEl);
+        }
+
+        document.getElementById('new-chat-btn').addEventListener('click', () => newChatModal.classList.remove('hidden'));
+        cancelNewChatBtn.addEventListener('click', () => newChatModal.classList.add('hidden'));
+        newChatForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const otherUserId = newChatInputId.value.trim();
+            if (otherUserId) createNewChat(otherUserId);
+            newChatInputId.value = '';
+            newChatModal.classList.add('hidden');
+        });
+        
+        document.getElementById('copy-id-btn').addEventListener('click', () => {
+            userIdDisplay.select();
+            document.execCommand('copy');
+            showToast("¡ID de usuario copiado!");
+        });
+        
+        chatListEl.addEventListener('click', (e) => {
+            const chatEl = e.target.closest('[data-chat-id]');
+            if (chatEl) openChat(chatEl.dataset.chatId, chatEl.dataset.otherUserId);
+        });
+        
+        messageForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            sendMessage();
+        });
+
+        aiSummaryBtn.addEventListener('click', () => {
+            const today = new Date();
+            const yesterday = new Date(today);
+            yesterday.setDate(yesterday.getDate() - 1);
+            summaryEndDate.value = today.toISOString().split('T')[0];
+            summaryStartDate.value = yesterday.toISOString().split('T')[0];
+            summaryContent.innerHTML = `<p id="summary-placeholder" class="text-slate-500">Selecciona un rango de fechas y haz clic en "Generar".</p>`;
+            aiSummaryModal.classList.remove('hidden');
+        });
+        closeSummaryBtn.addEventListener('click', () => aiSummaryModal.classList.add('hidden'));
+        
+        generateSummaryBtn.addEventListener('click', async () => {
+            const startDate = new Date(summaryStartDate.value);
+            const endDate = new Date(summaryEndDate.value);
+            endDate.setHours(23, 59, 59, 999);
+
+            const filteredMessages = currentMessages.filter(msg => msg.timestamp >= startDate && msg.timestamp <= endDate);
+
+            if (filteredMessages.length === 0) {
+                summaryContent.innerHTML = `<p class="text-slate-500">No hay mensajes en este rango de fechas.</p>`;
+                return;
+            }
+
+            summaryContent.innerHTML = `<div class="flex justify-center items-center h-full"><div class="spinner"></div></div>`;
+            generateSummaryBtn.disabled = true;
+
+            try {
+                const summarizeChat = httpsCallable(functions, 'summarizeChat');
+                const result = await summarizeChat({ 
+                    chatContent: filteredMessages.map(m => ({ text: m.text, senderId: m.senderId})),
+                    dateRange: { start: summaryStartDate.value, end: summaryEndDate.value }
+                });
+
+                const aiResponse = result.data;
+                summaryContent.innerHTML = `
+                    <div class="space-y-4">
+                        <div><h4 class="font-semibold text-lg text-white">Resumen</h4><p class="text-slate-400">${aiResponse.summary}</p></div>
+                        <div><h4 class="font-semibold text-lg text-white">Acciones Sugeridas</h4><ul class="list-disc list-inside text-slate-400">${aiResponse.suggestedActions.map(action => `<li>${action}</li>`).join('')}</ul></div>
+                        <div><h4 class="font-semibold text-lg text-white">Análisis Predictivo</h4><p class="text-slate-400">${aiResponse.predictiveAnalysis}</p></div>
+                    </div>`;
+            } catch (error) {
+                summaryContent.innerHTML = `<p class="text-red-400">Error: No se pudo generar el resumen. Revisa la consola para más detalles.</p>`;
+            } finally {
+                generateSummaryBtn.disabled = false;
+            }
+        });
+
+        function showToast(message, isError = false) {
+            const toast = document.getElementById('notification-toast');
+            toast.textContent = message;
+            toast.className = `fixed bottom-5 right-5 text-white py-2 px-4 rounded-lg shadow-lg ${isError ? 'bg-red-500' : 'bg-green-500'}`;
+            toast.classList.remove('hidden');
+            setTimeout(() => toast.classList.add('hidden'), 3000);
+        }
+    </script>
+</body>
+</html>
+
